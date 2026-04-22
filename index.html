@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>项目需求管理（Tab）</title>
+  <style>
+    :root {
+      --bg: #f4f7ff;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --accent: #0f766e;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 0% 0%, #e0e7ff 0, transparent 34%),
+        radial-gradient(circle at 100% 100%, #dcfce7 0, transparent 30%),
+        var(--bg);
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 0 16px 30px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.4rem, 2.7vw, 2rem);
+    }
+    .hint {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #374151;
+    }
+    .tab-btn.active {
+      color: #fff;
+      border-color: var(--primary);
+      background: var(--primary);
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+      padding: 16px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .grid { display: grid; gap: 12px; }
+    .grid.two { grid-template-columns: 1fr; }
+    @media (min-width: 760px) {
+      .grid.two { grid-template-columns: 1fr 1fr; }
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    input, select, textarea, button {
+      font: inherit;
+    }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .submit {
+      margin-top: 10px;
+      border: 0;
+      border-radius: 10px;
+      width: 100%;
+      padding: 11px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+    }
+    .result {
+      margin-top: 10px;
+      min-height: 1.2em;
+      color: #166534;
+      font-size: 0.9rem;
+    }
+    .manage-layout {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 940px) {
+      .manage-layout { grid-template-columns: 1.1fr 1fr; }
+    }
+    .subpanel {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+    }
+    .subpanel h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+    .subpanel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .subpanel-head h2 {
+      margin: 0;
+    }
+    .project-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .switch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .project-switch select {
+      width: auto;
+      min-width: 140px;
+      max-width: 220px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      background: #f9fafb;
+      border-color: #e5e7eb;
+    }
+    .manage-span-all {
+      grid-column: 1 / -1;
+    }
+    .inline-tools {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 640px) {
+      .inline-tools {
+        grid-template-columns: 1fr auto;
+      }
+    }
+    .btn-small {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      padding: 9px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #1f2937;
+      white-space: nowrap;
+    }
+    .inline-msg {
+      font-size: 0.85rem;
+      color: #166534;
+      min-height: 1.1em;
+      margin-bottom: 6px;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+      min-width: 860px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      font-size: 0.89rem;
+    }
+    th {
+      background: #f9fafb;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    tr:last-child td { border-bottom: 0; }
+    .empty {
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 16px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+    .gantt-wrap {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .gantt-axis {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .gantt-row {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      border-bottom: 1px solid #f3f4f6;
+      min-height: 36px;
+    }
+    .gantt-row:last-child {
+      border-bottom: 0;
+    }
+    .gantt-label {
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      border-right: 1px solid #f3f4f6;
+      overflow: hidden;
+    }
+    .gantt-title {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .gantt-meta {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .gantt-meta-pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      border: 1px solid #e5e7eb;
+      background: #f8fafc;
+      color: #4b5563;
+    }
+    .gantt-track {
+      position: relative;
+      padding: 8px 10px;
+      background:
+        repeating-linear-gradient(
+          to right,
+          #f8fafc 0,
+          #f8fafc 24px,
+          #ffffff 24px,
+          #ffffff 48px
+        );
+    }
+    .gantt-bar {
+      position: absolute;
+      top: 8px;
+      height: 20px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 0.75rem;
+      line-height: 20px;
+      padding: 0 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .gantt-high { background: #fca5a5; color: #7f1d1d; }
+    .gantt-medium { background: #fcd34d; color: #78350f; }
+    .gantt-low { background: #93c5fd; color: #1e3a8a; }
+    .row-action {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      padding: 5px 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 230px;
+    }
+    .row-action.done {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+      color: #166534;
+    }
+    .row-action.danger {
+      border-color: #fecaca;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+    .row-action.dev {
+      border-color: #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .status-pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #374151;
+    }
+    .status-pill.todo {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: #9a3412;
+    }
+    .status-pill.doing {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1e40af;
+    }
+    .status-pill.done {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .priority-pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #374151;
+    }
+    .priority-pill.high {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+    .priority-pill.medium {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+    .priority-pill.low {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1e3a8a;
+    }
+    .owner-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .remark-cell {
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #4b5563;
+    }
+    .avatar-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+    .section-gap {
+      margin-top: 12px;
+    }
+    .add-layout {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr;
+      align-items: start;
+    }
+    @media (min-width: 980px) {
+      .add-layout {
+        grid-template-columns: 320px 1fr;
+      }
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.42);
+      z-index: 40;
+    }
+    .modal.open {
+      display: flex;
+    }
+    .modal-card {
+      width: min(760px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      padding: 14px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>项目需求管理</h1>
+    <p class="hint">使用 Tab 切换「新增需求」和「项目整体管理」，数据自动本地保存。</p>
+    <div class="tabs">
+      <button class="tab-btn active" type="button" data-tab="manage">项目整体管理</button>
+      <button class="tab-btn" type="button" data-tab="add">新增需求</button>
+    </div>
+    <section class="panel">
+      <div class="tab-pane active" id="tab-manage">
+        <div class="manage-layout">
+          <section class="subpanel">
+            <div class="subpanel-head">
+              <h2>需求列表</h2>
+              <div class="project-switch">
+                <div class="switch-group">
+                  <span>项目</span>
+                  <select id="projectSelect"></select>
+                </div>
+                <div class="switch-group">
+                  <span>排序</span>
+                  <select id="sortSelect">
+                    <option value="catalog_asc">需求目录</option>
+                    <option value="order_asc">序号</option>
+                    <option value="priority_desc">优先级</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div id="listBox"></div>
+            <div class="section-gap" id="completedBox"></div>
+          </section>
+
+          <section class="subpanel manage-span-all">
+            <h2>项目甘特图（创建日 → 预计时间）</h2>
+            <div id="ganttBox"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-add">
+        <div class="add-layout">
+          <section class="subpanel">
+            <h2>新增项目</h2>
+            <div class="inline-tools">
+              <input id="newProjectName" maxlength="40" placeholder="输入新项目名，例如：CRM系统">
+              <button class="btn-small" id="addProjectBtn" type="button">新增项目</button>
+            </div>
+            <div class="inline-msg" id="projectResult"></div>
+          </section>
+
+          <section class="subpanel">
+            <h2>新增需求</h2>
+            <form id="form">
+              <div class="grid">
+                <div>
+                  <label for="title">标题</label>
+                  <input id="title" required maxlength="80" placeholder="例如：订单详情页支持导出">
+                </div>
+              </div>
+              <div class="grid two">
+                <div>
+                  <label for="ownerName">负责人</label>
+                  <input id="ownerName" maxlength="30" placeholder="例如：小王">
+                </div>
+                <div>
+                  <label for="ownerAvatar">头像</label>
+                  <select id="ownerAvatar">
+                    <option value="🐱">🐱 小猫</option>
+                    <option value="🐻">🐻 小熊</option>
+                    <option value="🐰">🐰 小兔</option>
+                    <option value="🐼">🐼 熊猫</option>
+                    <option value="🦊">🦊 小狐狸</option>
+                    <option value="🐯">🐯 小老虎</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid two">
+                <div>
+                  <label for="priority">优先级</label>
+                  <select id="priority" required>
+                    <option value="high">高</option>
+                    <option value="medium" selected>中</option>
+                    <option value="low">低</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="estimatedDate">预计时间</label>
+                  <input id="estimatedDate" type="date" required>
+                </div>
+              </div>
+              <div class="grid two">
+                <div>
+                  <label for="category">需求类型（bug/优化/新增）</label>
+                  <select id="category" required>
+                    <option value="bug">bug</option>
+                    <option value="optimize">优化</option>
+                    <option value="feature" selected>新增</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="project">具体所属项目</label>
+                  <input id="project" list="projectOptions" required maxlength="40" placeholder="例如：电商后台">
+                  <datalist id="projectOptions"></datalist>
+                </div>
+              </div>
+              <div class="grid">
+                <div>
+                  <label for="catalog">需求目录</label>
+                  <input id="catalog" maxlength="80" placeholder="例如：交易中心 / 订单 / 退款">
+                </div>
+              </div>
+              <div class="grid">
+                <div>
+                  <label for="description">具体描述</label>
+                  <textarea id="description" maxlength="600" placeholder="说明背景、目标、验收标准"></textarea>
+                </div>
+              </div>
+              <div class="grid">
+                <div>
+                  <label for="remark">备注</label>
+                  <input id="remark" maxlength="120" placeholder="例如：需和支付团队联调">
+                </div>
+              </div>
+              <button class="submit" type="submit">保存需求</button>
+              <div class="result" id="result"></div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="editModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>编辑需求</h3>
+        <button class="row-action" type="button" id="editCancelTop">关闭</button>
+      </div>
+      <form id="editForm">
+        <input type="hidden" id="editId">
+        <div class="grid">
+          <div>
+            <label for="editTitle">标题</label>
+            <input id="editTitle" maxlength="80" required>
+          </div>
+        </div>
+        <div class="grid two">
+          <div>
+            <label for="editOwnerName">负责人</label>
+            <input id="editOwnerName" maxlength="30" placeholder="例如：小王">
+          </div>
+          <div>
+            <label for="editOwnerAvatar">头像</label>
+            <select id="editOwnerAvatar">
+              <option value="🐱">🐱 小猫</option>
+              <option value="🐻">🐻 小熊</option>
+              <option value="🐰">🐰 小兔</option>
+              <option value="🐼">🐼 熊猫</option>
+              <option value="🦊">🦊 小狐狸</option>
+              <option value="🐯">🐯 小老虎</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid two">
+          <div>
+            <label for="editPriority">优先级</label>
+            <select id="editPriority">
+              <option value="high">高</option>
+              <option value="medium">中</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+          <div>
+            <label for="editStatus">状态</label>
+            <select id="editStatus">
+              <option value="todo">未完成</option>
+              <option value="doing">开发中</option>
+              <option value="done">已完成</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid two">
+          <div>
+            <label for="editEstimatedDate">预计时间</label>
+            <input id="editEstimatedDate" type="date">
+          </div>
+          <div>
+            <label for="editCategory">需求类型</label>
+            <select id="editCategory">
+              <option value="bug">bug</option>
+              <option value="optimize">优化</option>
+              <option value="feature">新增</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="editProject">所属项目</label>
+            <input id="editProject" list="projectOptions" maxlength="40">
+          </div>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="editCatalog">需求目录</label>
+            <input id="editCatalog" maxlength="80">
+          </div>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="editDescription">详细内容</label>
+            <textarea id="editDescription" maxlength="600"></textarea>
+          </div>
+        </div>
+        <div class="grid">
+          <div>
+            <label for="editRemark">备注</label>
+            <input id="editRemark" maxlength="120">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="row-action" type="button" id="editCancel">取消</button>
+          <button class="row-action done" type="submit">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "project_requirements_v2";
+    const PROJECTS_KEY = "project_catalog_v1";
+    const refs = {
+      tabs: Array.from(document.querySelectorAll(".tab-btn")),
+      paneAdd: document.getElementById("tab-add"),
+      paneManage: document.getElementById("tab-manage"),
+      form: document.getElementById("form"),
+      title: document.getElementById("title"),
+      ownerName: document.getElementById("ownerName"),
+      ownerAvatar: document.getElementById("ownerAvatar"),
+      priority: document.getElementById("priority"),
+      estimatedDate: document.getElementById("estimatedDate"),
+      description: document.getElementById("description"),
+      catalog: document.getElementById("catalog"),
+      remark: document.getElementById("remark"),
+      category: document.getElementById("category"),
+      project: document.getElementById("project"),
+      projectOptions: document.getElementById("projectOptions"),
+      result: document.getElementById("result"),
+      newProjectName: document.getElementById("newProjectName"),
+      addProjectBtn: document.getElementById("addProjectBtn"),
+      projectResult: document.getElementById("projectResult"),
+      projectSelect: document.getElementById("projectSelect"),
+      sortSelect: document.getElementById("sortSelect"),
+      listBox: document.getElementById("listBox"),
+      completedBox: document.getElementById("completedBox"),
+      ganttBox: document.getElementById("ganttBox"),
+      editModal: document.getElementById("editModal"),
+      editForm: document.getElementById("editForm"),
+      editId: document.getElementById("editId"),
+      editTitle: document.getElementById("editTitle"),
+      editOwnerName: document.getElementById("editOwnerName"),
+      editOwnerAvatar: document.getElementById("editOwnerAvatar"),
+      editPriority: document.getElementById("editPriority"),
+      editStatus: document.getElementById("editStatus"),
+      editEstimatedDate: document.getElementById("editEstimatedDate"),
+      editCategory: document.getElementById("editCategory"),
+      editProject: document.getElementById("editProject"),
+      editCatalog: document.getElementById("editCatalog"),
+      editDescription: document.getElementById("editDescription"),
+      editRemark: document.getElementById("editRemark"),
+      editCancel: document.getElementById("editCancel"),
+      editCancelTop: document.getElementById("editCancelTop"),
+    };
+
+    const state = {
+      selectedTab: "manage",
+      selectedProject: "all",
+      sortBy: "catalog_asc",
+      items: loadItems(),
+      projects: loadProjects(),
+    };
+
+    refs.tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedTab = btn.dataset.tab;
+        renderTabs();
+        if (state.selectedTab === "manage") refreshManageView();
+      });
+    });
+
+    refs.form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const projectName = refs.project.value.trim();
+      if (!projectName) return;
+      state.items.unshift({
+        id: String(Date.now() + Math.random()),
+        title: refs.title.value.trim(),
+        ownerName: refs.ownerName.value.trim(),
+        ownerAvatar: refs.ownerAvatar.value || "🐱",
+        sortNo: nextSortNo(),
+        priority: refs.priority.value,
+        estimatedDate: refs.estimatedDate.value,
+        catalog: refs.catalog.value.trim(),
+        description: refs.description.value.trim(),
+        remark: refs.remark.value.trim(),
+        category: refs.category.value,
+        project: projectName,
+        status: "todo",
+        createdAt: Date.now(),
+      });
+      ensureProjectExists(projectName);
+      saveItems();
+      refs.form.reset();
+      refs.ownerAvatar.value = "🐱";
+      refs.priority.value = "medium";
+      refs.category.value = "feature";
+      refs.result.textContent = "已保存";
+      window.setTimeout(() => { refs.result.textContent = ""; }, 2000);
+      refreshManageView();
+    });
+
+    refs.addProjectBtn.addEventListener("click", () => {
+      const name = refs.newProjectName.value.trim();
+      if (!name) return;
+      if (ensureProjectExists(name)) {
+        refs.projectResult.textContent = "项目已新增";
+        refs.newProjectName.value = "";
+        refreshManageView();
+      } else {
+        refs.projectResult.textContent = "项目已存在";
+      }
+      window.setTimeout(() => { refs.projectResult.textContent = ""; }, 2000);
+    });
+
+    refs.projectSelect.addEventListener("change", (event) => {
+      state.selectedProject = event.target.value;
+      renderList();
+      renderCompletedList();
+      renderGantt();
+    });
+    refs.sortSelect.addEventListener("change", (event) => {
+      state.sortBy = event.target.value;
+      renderList();
+      renderGantt();
+    });
+
+    refs.listBox.addEventListener("click", (event) => {
+      const editBtn = event.target.closest("button[data-action='edit']");
+      if (editBtn) {
+        openEditModal(editBtn.dataset.id);
+        return;
+      }
+      const statusBtn = event.target.closest("button[data-action='status']");
+      if (statusBtn) {
+        updateStatus(statusBtn.dataset.id, statusBtn.dataset.status);
+        return;
+      }
+      const del = event.target.closest("button[data-action='delete']");
+      if (del) deleteItem(del.dataset.id);
+    });
+
+    refs.completedBox.addEventListener("click", (event) => {
+      const editBtn = event.target.closest("button[data-action='edit']");
+      if (editBtn) {
+        openEditModal(editBtn.dataset.id);
+        return;
+      }
+      const statusBtn = event.target.closest("button[data-action='status']");
+      if (statusBtn) {
+        updateStatus(statusBtn.dataset.id, statusBtn.dataset.status);
+        return;
+      }
+      const del = event.target.closest("button[data-action='delete']");
+      if (del) deleteItem(del.dataset.id);
+    });
+
+    refs.editCancel.addEventListener("click", closeEditModal);
+    refs.editCancelTop.addEventListener("click", closeEditModal);
+    refs.editModal.addEventListener("click", (event) => {
+      if (event.target === refs.editModal) closeEditModal();
+    });
+    refs.editForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveEdit();
+    });
+
+    renderTabs();
+    refreshManageView();
+
+    function renderTabs() {
+      refs.tabs.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === state.selectedTab);
+      });
+      refs.paneAdd.classList.toggle("active", state.selectedTab === "add");
+      refs.paneManage.classList.toggle("active", state.selectedTab === "manage");
+    }
+
+    function refreshManageView() {
+      const loaded = loadItems();
+      const normalized = normalizeSortNoForLegacyItems(loaded);
+      state.items = normalized.items;
+      if (normalized.changed) {
+        saveItems();
+      }
+      state.projects = loadProjects();
+      renderProjectDatalist();
+      renderProjectOptions();
+      renderList();
+      renderCompletedList();
+      renderGantt();
+    }
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function normalizeSortNoForLegacyItems(items) {
+      const used = new Set();
+      let maxNo = 0;
+      const withIndex = items.map((item, idx) => ({ item, idx }));
+
+      withIndex.forEach(({ item }) => {
+        const n = Number(item.sortNo);
+        if (Number.isFinite(n) && n > 0) {
+          const v = Math.floor(n);
+          used.add(v);
+          if (v > maxNo) maxNo = v;
+        }
+      });
+
+      let changed = false;
+      const normalized = withIndex
+        .sort((a, b) => {
+          const aCreated = Number(a.item.createdAt || 0);
+          const bCreated = Number(b.item.createdAt || 0);
+          if (aCreated !== bCreated) return aCreated - bCreated;
+          return a.idx - b.idx;
+        })
+        .map(({ item }) => {
+          const n = Number(item.sortNo);
+          if (Number.isFinite(n) && n > 0) {
+            return item;
+          }
+          let next = maxNo + 1;
+          while (used.has(next)) next += 1;
+          used.add(next);
+          maxNo = next;
+          changed = true;
+          return { ...item, sortNo: next };
+        });
+
+      return { items: normalized, changed };
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+    }
+
+    function loadProjects() {
+      try {
+        const raw = localStorage.getItem(PROJECTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        return [...new Set(parsed.map((x) => String(x).trim()).filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b, "zh-Hans-CN"));
+      } catch {
+        return [];
+      }
+    }
+
+    function saveProjects() {
+      localStorage.setItem(PROJECTS_KEY, JSON.stringify(state.projects));
+    }
+
+    function ensureProjectExists(name) {
+      const clean = String(name).trim();
+      if (!clean) return false;
+      if (state.projects.includes(clean)) return false;
+      state.projects.push(clean);
+      state.projects.sort((a, b) => a.localeCompare(b, "zh-Hans-CN"));
+      saveProjects();
+      return true;
+    }
+
+    function collectProjectNames() {
+      const fromItems = state.items.map((item) => String(item.project || "").trim()).filter(Boolean);
+      return [...new Set(state.projects.concat(fromItems))]
+        .sort((a, b) => a.localeCompare(b, "zh-Hans-CN"));
+    }
+
+    function renderProjectDatalist() {
+      const projects = collectProjectNames();
+      refs.projectOptions.innerHTML = projects.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+    }
+
+    function renderProjectOptions() {
+      const projects = collectProjectNames();
+      refs.projectSelect.innerHTML = ['<option value="all">全部项目</option>']
+        .concat(projects.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`))
+        .join("");
+      if (!projects.includes(state.selectedProject)) state.selectedProject = "all";
+      refs.projectSelect.value = state.selectedProject;
+      refs.sortSelect.value = state.sortBy;
+    }
+
+    function getFilteredItems() {
+      const filtered = state.items.filter((item) => {
+        if (state.selectedProject === "all") return true;
+        return item.project === state.selectedProject;
+      });
+      return filtered;
+    }
+
+    function sortItems(items) {
+      const order = { high: 3, medium: 2, low: 1 };
+      const list = [...items];
+      list.sort((a, b) => {
+        if (state.sortBy === "catalog_asc") {
+          const catalogCmp = String(a.catalog || "").localeCompare(String(b.catalog || ""), "zh-Hans-CN");
+          if (catalogCmp !== 0) return catalogCmp;
+          return compareSortNo(a.sortNo, b.sortNo, 1);
+        }
+        if (state.sortBy === "order_asc") {
+          return compareSortNo(a.sortNo, b.sortNo, 1);
+        }
+        return (order[b.priority] || 0) - (order[a.priority] || 0);
+      });
+      return list;
+    }
+
+    function compareSortNo(a, b, direction) {
+      const aNo = Number.isFinite(Number(a)) ? Number(a) : Number.MAX_SAFE_INTEGER;
+      const bNo = Number.isFinite(Number(b)) ? Number(b) : Number.MAX_SAFE_INTEGER;
+      if (aNo === bNo) return 0;
+      return direction * (aNo - bNo);
+    }
+
+    function nextSortNo() {
+      const nums = state.items
+        .map((item) => Number(item.sortNo))
+        .filter((n) => Number.isFinite(n) && n > 0);
+      const max = nums.length ? Math.max(...nums) : 0;
+      return max + 1;
+    }
+
+    function normalizeStatus(status) {
+      if (status === "doing") return "doing";
+      if (status === "done") return "done";
+      return "todo";
+    }
+
+    function getStatus(item) {
+      return normalizeStatus(item.status);
+    }
+
+    function isCompleted(item) {
+      return getStatus(item) === "done";
+    }
+
+    function getOpenItems() {
+      return sortItems(getFilteredItems().filter((item) => !isCompleted(item)));
+    }
+
+    function getCompletedItems() {
+      const completed = getFilteredItems().filter((item) => isCompleted(item));
+      completed.sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+      return completed;
+    }
+
+    function updateStatus(id, nextStatus) {
+      const normalized = normalizeStatus(nextStatus);
+      let changed = false;
+      state.items = state.items.map((item) => {
+        if (item.id !== id) return item;
+        const prevStatus = getStatus(item);
+        if (prevStatus === normalized) return item;
+        changed = true;
+        if (normalized === "done") {
+          return { ...item, status: "done", completedAt: Date.now() };
+        }
+        return { ...item, status: normalized, completedAt: undefined };
+      });
+      if (!changed) return;
+      saveItems();
+      refreshManageView();
+    }
+
+    function deleteItem(id) {
+      if (!window.confirm("确认删除这条需求吗？")) return;
+      const before = state.items.length;
+      state.items = state.items.filter((item) => item.id !== id);
+      if (state.items.length === before) return;
+      saveItems();
+      refreshManageView();
+    }
+
+    function openEditModal(id) {
+      const item = state.items.find((x) => x.id === id);
+      if (!item) return;
+      refs.editId.value = item.id;
+      refs.editTitle.value = item.title || "";
+      refs.editOwnerName.value = item.ownerName || "";
+      refs.editOwnerAvatar.value = item.ownerAvatar || "🐱";
+      refs.editPriority.value = item.priority || "medium";
+      refs.editStatus.value = getStatus(item);
+      refs.editEstimatedDate.value = item.estimatedDate || "";
+      refs.editCategory.value = item.category || "feature";
+      refs.editProject.value = item.project || "";
+      refs.editCatalog.value = item.catalog || "";
+      refs.editDescription.value = item.description || "";
+      refs.editRemark.value = item.remark || "";
+      refs.editModal.classList.add("open");
+      refs.editModal.setAttribute("aria-hidden", "false");
+      refs.editTitle.focus();
+    }
+
+    function closeEditModal() {
+      refs.editModal.classList.remove("open");
+      refs.editModal.setAttribute("aria-hidden", "true");
+      refs.editForm.reset();
+      refs.editId.value = "";
+    }
+
+    function saveEdit() {
+      const id = refs.editId.value;
+      if (!id) return;
+      const nextStatus = normalizeStatus(refs.editStatus.value);
+      const nextProject = refs.editProject.value.trim();
+      if (!nextProject) {
+        window.alert("所属项目不能为空");
+        return;
+      }
+
+      let changed = false;
+      state.items = state.items.map((item) => {
+        if (item.id !== id) return item;
+        const prevStatus = getStatus(item);
+        changed = true;
+        const patched = {
+          ...item,
+          title: refs.editTitle.value.trim(),
+          ownerName: refs.editOwnerName.value.trim(),
+          ownerAvatar: refs.editOwnerAvatar.value || "🐱",
+          sortNo: item.sortNo || nextSortNo(),
+          priority: refs.editPriority.value,
+          status: nextStatus,
+          estimatedDate: refs.editEstimatedDate.value,
+          category: refs.editCategory.value,
+          project: nextProject,
+          catalog: refs.editCatalog.value.trim(),
+          description: refs.editDescription.value.trim(),
+          remark: refs.editRemark.value.trim(),
+        };
+        if (nextStatus === "done" && prevStatus !== "done") {
+          patched.completedAt = Date.now();
+        }
+        if (nextStatus !== "done") {
+          patched.completedAt = undefined;
+        }
+        return patched;
+      });
+
+      if (!changed) return;
+      ensureProjectExists(nextProject);
+      saveItems();
+      closeEditModal();
+      refreshManageView();
+    }
+
+    function renderList() {
+      const items = getOpenItems();
+      if (!items.length) {
+        refs.listBox.innerHTML = '<div class="empty">当前项目暂无进行中的需求</div>';
+        return;
+      }
+      refs.listBox.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>排序号</th><th>需求目录</th><th>分类</th><th>优先级</th><th>标题</th><th>负责人</th><th>状态</th><th>预计时间</th><th>备注</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              ${items.map((item) => `
+                <tr>
+                  <td>${escapeHtml(formatSortNo(item.sortNo))}</td>
+                  <td>${escapeHtml(item.catalog || "-")}</td>
+                  <td>${escapeHtml(categoryText(item.category))}</td>
+                  <td>${priorityHtml(item.priority)}</td>
+                  <td>${escapeHtml(item.title || "-")}</td>
+                  <td>${ownerHtml(item)}</td>
+                  <td><span class="status-pill ${escapeHtml(getStatus(item))}">${escapeHtml(statusText(getStatus(item)))}</span></td>
+                  <td>${escapeHtml(item.estimatedDate || "-")}</td>
+                  <td class="remark-cell" title="${escapeHtml(item.remark || "")}">${escapeHtml(item.remark || "-")}</td>
+                  <td class="actions-cell">
+                    <button class="row-action" type="button" data-action="edit" data-id="${escapeHtml(item.id)}">编辑</button>
+                    ${getStatus(item) === "todo" ? "" : `<button class="row-action" type="button" data-action="status" data-status="todo" data-id="${escapeHtml(item.id)}">设为未完成</button>`}
+                    ${getStatus(item) === "doing" ? "" : `<button class="row-action dev" type="button" data-action="status" data-status="doing" data-id="${escapeHtml(item.id)}">设为开发中</button>`}
+                    <button class="row-action done" type="button" data-action="status" data-status="done" data-id="${escapeHtml(item.id)}">设为已完成</button>
+                    <button class="row-action danger" type="button" data-action="delete" data-id="${escapeHtml(item.id)}">删除</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderCompletedList() {
+      const items = getCompletedItems();
+      if (!items.length) {
+        refs.completedBox.innerHTML = '<div class="empty">暂无已完成需求</div>';
+        return;
+      }
+      refs.completedBox.innerHTML = `
+        <h2 style="margin:0 0 10px;font-size:1rem;">已完成需求列表</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>排序号</th><th>需求目录</th><th>分类</th><th>优先级</th><th>标题</th><th>负责人</th><th>状态</th><th>完成时间</th><th>备注</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              ${items.map((item) => `
+                <tr>
+                  <td>${escapeHtml(formatSortNo(item.sortNo))}</td>
+                  <td>${escapeHtml(item.catalog || "-")}</td>
+                  <td>${escapeHtml(categoryText(item.category))}</td>
+                  <td>${priorityHtml(item.priority)}</td>
+                  <td>${escapeHtml(item.title || "-")}</td>
+                  <td>${ownerHtml(item)}</td>
+                  <td><span class="status-pill done">已完成</span></td>
+                  <td>${escapeHtml(item.completedAt ? formatDateLabel(new Date(item.completedAt)) : "-")}</td>
+                  <td class="remark-cell" title="${escapeHtml(item.remark || "")}">${escapeHtml(item.remark || "-")}</td>
+                  <td class="actions-cell">
+                    <button class="row-action" type="button" data-action="edit" data-id="${escapeHtml(item.id)}">编辑</button>
+                    <button class="row-action" type="button" data-action="status" data-status="todo" data-id="${escapeHtml(item.id)}">设为未完成</button>
+                    <button class="row-action dev" type="button" data-action="status" data-status="doing" data-id="${escapeHtml(item.id)}">设为开发中</button>
+                    <button class="row-action danger" type="button" data-action="delete" data-id="${escapeHtml(item.id)}">删除</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderGantt() {
+      const tasks = getOpenItems()
+        .filter((item) => isValidDate(item.estimatedDate))
+        .map((item) => {
+          const end = dateOnly(item.estimatedDate);
+          const start = item.createdAt ? dateOnly(new Date(item.createdAt)) : end;
+          return {
+            ...item,
+            start: start > end ? end : start,
+            end,
+          };
+        });
+
+      if (!tasks.length) {
+        refs.ganttBox.innerHTML = '<div class="empty">当前项目暂无可展示甘特图的数据（需有预计时间）</div>';
+        return;
+      }
+
+      tasks.sort((a, b) => a.end - b.end);
+      const dayMs = 24 * 60 * 60 * 1000;
+      const minStart = new Date(Math.min(...tasks.map((x) => x.start.getTime())));
+      const maxEnd = new Date(Math.max(...tasks.map((x) => x.end.getTime())));
+      const totalDays = Math.max(1, Math.round((maxEnd - minStart) / dayMs) + 1);
+
+      const rows = tasks.map((task) => {
+        const offsetDays = Math.round((task.start - minStart) / dayMs);
+        const durationDays = Math.max(1, Math.round((task.end - task.start) / dayMs) + 1);
+        const left = (offsetDays / totalDays) * 100;
+        const width = Math.max((durationDays / totalDays) * 100, 1.6);
+        const cls = `gantt-${task.priority || "medium"}`;
+        return `
+          <div class="gantt-row">
+            <div class="gantt-label" title="${escapeHtml(task.title)}">
+              <div class="gantt-title">${escapeHtml(task.title)}</div>
+              <div class="gantt-meta">
+                <span class="gantt-meta-pill">优先级: ${escapeHtml(priorityText(task.priority))}</span>
+                <span class="gantt-meta-pill">类型: ${escapeHtml(categoryText(task.category))}</span>
+              </div>
+            </div>
+            <div class="gantt-track">
+              <div class="gantt-bar ${cls}" style="left:${left}%;width:${width}%;">
+                ${escapeHtml(formatDateLabel(task.end))}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      refs.ganttBox.innerHTML = `
+        <div class="gantt-wrap">
+          <div class="gantt-axis">
+            <span>${escapeHtml(formatDateLabel(minStart))}</span>
+            <span>${escapeHtml(formatDateLabel(maxEnd))}</span>
+          </div>
+          ${rows}
+        </div>
+      `;
+    }
+
+    function categoryText(value) {
+      if (value === "bug") return "bug";
+      if (value === "optimize") return "优化";
+      return "新增";
+    }
+
+    function priorityText(value) {
+      if (value === "high") return "高";
+      if (value === "low") return "低";
+      return "中";
+    }
+
+    function priorityHtml(value) {
+      const p = value === "high" || value === "low" ? value : "medium";
+      return `<span class="priority-pill ${p}">${escapeHtml(priorityText(p))}</span>`;
+    }
+
+    function statusText(value) {
+      if (value === "doing") return "开发中";
+      if (value === "done") return "已完成";
+      return "未完成";
+    }
+
+    function ownerHtml(item) {
+      const avatar = escapeHtml(item.ownerAvatar || "🐱");
+      const ownerName = escapeHtml(item.ownerName || "未分配");
+      return `<span class="owner-cell"><span class="avatar-dot">${avatar}</span>${ownerName}</span>`;
+    }
+
+    function ownerText(item) {
+      const avatar = item.ownerAvatar || "🐱";
+      const ownerName = item.ownerName || "未分配";
+      return `${avatar} ${ownerName}`;
+    }
+
+    function formatSortNo(value) {
+      const num = Number(value);
+      if (Number.isFinite(num) && num > 0) return String(Math.floor(num));
+      return "-";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function isValidDate(value) {
+      const date = new Date(value);
+      return !Number.isNaN(date.getTime());
+    }
+
+    function dateOnly(value) {
+      const date = value instanceof Date ? value : new Date(value);
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function formatDateLabel(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+  </script>
+</body>
+</html>
